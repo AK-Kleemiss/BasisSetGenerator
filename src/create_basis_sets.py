@@ -22,18 +22,9 @@ def get_Basis_NoSpherA2(basis):
 
         shells_dict = {}
         for shell in basis["elements"][str(element)]["electron_shells"]:
-            # Combined "L"/"SP" shells (angular_momentum = [0, 1], sharing one set
-            # of exponents with two separate coefficient rows) must be unrolled
-            # into their s- and p-type components individually -- taking only
-            # coefficients[0] here would silently drop the p-type functions
-            # entirely (this was a real, shipped bug: see UNIT_TESTS_STATUS.md).
-            for coefficient_idx in range(len(shell["coefficients"])):
-                coef_row = shell["coefficients"][coefficient_idx]
-                for ang_mom in shell["angular_momentum"]:
-                    if isinstance(shells_dict.get(ang_mom), type(None)):
-                        shells_dict[ang_mom] = {"exponents": [], "coefficients": []}
-                    shells_dict[ang_mom]["exponents"].append(shell["exponents"])
-                    shells_dict[ang_mom]["coefficients"].append(coef_row)
+            am = shells_dict.setdefault(shell["angular_momentum"][0], {"exponents": [], "coefficients": []})
+            am["exponents"].append(shell["exponents"])
+            am["coefficients"].append(shell["coefficients"][0])
 
         func = 0
         for ang_mom in sorted(shells_dict.keys()):
@@ -52,10 +43,33 @@ basis_sets_dir = os.path.join(os.path.dirname(__file__), "..", "basis_sets")
 # name -> exact on-disk filename (preserved so the C++ BasisSetConverter picks
 # up the same basis under the same internal identifier as before).
 targets = {
+    "6-31G(d,p)": "6-31G(d,p)-basis.csv",
+    "6-311G(d,p)": "6-311G(d,p)-basis.csv",
+    "6-311++G(2d,2p)": "6-311++G(2d,2p)-basis.csv",
+    "x2c-SVPall": "x2c-SVPall-basis.csv",
+    "x2c-TZVPall": "x2c-TZVPall-basis.csv",
+    "x2c-TZVPPall": "x2c-TZVPPall-basis.csv",
+    "admm-1": "admm-1.csv",
+    "admm-2": "admm-2.csv",
+    "admm-3": "admm-3.csv",
+    "aug-admm-1": "aug-admm-1.csv",
+    "aug-admm-2": "aug-admm-2.csv",
+    "aug-admm-3": "aug-admm-3.csv",
+    "aug-cc-pvtz-rifit": "aug-cc-pvtz-rifit.csv",
+    "aug-cc-pwcvdz-rifit": "aug-cc-pwcvdz-rifit.csv",
+    "cc-pwcvdz-rifit": "cc-pwcvdz-rifit.csv",
+    "cc-pvdz-f12-optri+": "cc-pvdz-f12-optri+.csv",
+    "cc-pvtz-f12-optri+": "cc-pvtz-f12-optri+.csv",
+    "cc-pvqz-f12-optri+": "cc-pvqz-f12-optri+.csv",
+    "dgauss-a1-dftjfit": "dgauss-a1-dftjfit.csv",
+    "dgauss-a1-dftxfit": "dgauss-a1-dftxfit.csv",
+    "dgauss-a2-dftjfit": "dgauss-a2-dftjfit.csv",
+    "dgauss-a2-dftxfit": "dgauss-a2-dftxfit.csv",
 }
 
 for name, filename in targets.items():
-    basis = bse.get_basis(name)
+    # one contraction per shell: combined s/p shells and general contractions lose all but their first column otherwise
+    basis = bse.get_basis(name, uncontract_spdf=True, uncontract_general=True)
     out = get_Basis_NoSpherA2(basis)
     with open(os.path.join(basis_sets_dir, filename), "w") as f:
         f.write(out)
