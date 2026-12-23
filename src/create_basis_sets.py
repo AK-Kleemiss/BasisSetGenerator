@@ -21,7 +21,8 @@ def get_Basis_NoSpherA2(basis):
             continue
 
         shells_dict = {}
-        for shell in basis["elements"][str(element)]["electron_shells"]:
+        # from the core outwards, as in the other sets: the exchange sorts them anew when it takes shells apart
+        for shell in sorted(basis["elements"][str(element)]["electron_shells"], key=lambda s: -max(map(float, s["exponents"]))):
             am = shells_dict.setdefault(shell["angular_momentum"][0], {"exponents": [], "coefficients": []})
             am["exponents"].append(shell["exponents"])
             am["coefficients"].append(shell["coefficients"][0])
